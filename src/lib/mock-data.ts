@@ -82,7 +82,7 @@ export const getModelByUsername = (username: string): Model | undefined => {
 // 按标签筛选
 export const getModelsByTag = (tag: string): Model[] => {
     return getAllModels().filter(m =>
-        m.tags.some(t => t.toLowerCase() === tag.toLowerCase())
+        m.tags?.some(t => t.toLowerCase() === tag.toLowerCase())
     );
 };
 
@@ -91,7 +91,7 @@ export const getCategories = (): Category[] => {
     const tagCount: Record<string, number> = {};
 
     mockModels.forEach(model => {
-        model.tags.forEach(tag => {
+        model.tags?.forEach(tag => {
             tagCount[tag] = (tagCount[tag] || 0) + 1;
         });
     });

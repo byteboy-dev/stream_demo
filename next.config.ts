@@ -16,7 +16,6 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'avatars.livemediahost.com',
       },
-      // 备用占位图服务
       {
         protocol: 'https',
         hostname: 'i.pravatar.cc',

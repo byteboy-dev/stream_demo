@@ -9,6 +9,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { useTranslation } from '@/lib/i18n';
 
 interface Gift {
     id: string;
@@ -42,6 +43,7 @@ interface GiftPanelProps {
 }
 
 export default function GiftPanel({ streamerUsername }: GiftPanelProps) {
+    const { t } = useTranslation();
     const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
     const [floatingEmojis, setFloatingEmojis] = useState<FloatingEmoji[]>([]);
 
@@ -64,8 +66,16 @@ export default function GiftPanel({ streamerUsername }: GiftPanelProps) {
         }, 3000);
 
         // TODO: 实际发送礼物逻辑
-        console.log(`[GiftPanel] 发送礼物 ${gift.name} 给 ${streamerUsername}`);
+        console.log(`[GiftPanel] Sent ${gift.name} to ${streamerUsername}`);
     }, [streamerUsername]);
+
+    // 构建发送按钮文案
+    const getButtonText = () => {
+        if (!selectedGift) return t('gifts.selectGift');
+        return t('gifts.sendGift')
+            .replace('{emoji}', selectedGift.emoji)
+            .replace('{price}', String(selectedGift.price));
+    };
 
     return (
         <div className="relative">
@@ -90,7 +100,7 @@ export default function GiftPanel({ streamerUsername }: GiftPanelProps) {
             <div className="rounded-xl glass p-4">
                 <h3 className="text-sm font-semibold text-zinc-400 mb-3 flex items-center gap-2">
                     <span>🎁</span>
-                    发送礼物
+                    {t('gifts.title')}
                 </h3>
 
                 {/* 礼物网格 */}
@@ -100,8 +110,8 @@ export default function GiftPanel({ streamerUsername }: GiftPanelProps) {
                             key={gift.id}
                             onClick={() => setSelectedGift(gift)}
                             className={`relative flex flex-col items-center p-2 rounded-lg transition-all ${selectedGift?.id === gift.id
-                                    ? 'bg-zinc-700 ring-2 ring-red-500'
-                                    : 'bg-zinc-800/50 hover:bg-zinc-700/50'
+                                ? 'bg-zinc-700 ring-2 ring-red-500'
+                                : 'bg-zinc-800/50 hover:bg-zinc-700/50'
                                 }`}
                         >
                             <span className="text-2xl mb-1">{gift.emoji}</span>
@@ -122,9 +132,7 @@ export default function GiftPanel({ streamerUsername }: GiftPanelProps) {
                     disabled={!selectedGift}
                     className="w-full mt-4 py-2.5 rounded-full btn-primary disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
                 >
-                    {selectedGift
-                        ? `发送 ${selectedGift.emoji} (${selectedGift.price} 💰)`
-                        : '选择礼物'}
+                    {getButtonText()}
                 </button>
             </div>
 

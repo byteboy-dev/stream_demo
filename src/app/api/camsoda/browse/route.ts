@@ -9,36 +9,65 @@
 import { NextResponse } from 'next/server';
 import { CamsodaPerformer } from '@/types/camsoda';
 import { toModel, buildThumbUrl, buildAvatarUrl } from '@/lib/camsoda-api';
+import { execFile } from 'child_process';
+import path from 'path';
 
 // Camsoda Browse API
 const CAMSODA_API = 'https://www.camsoda.com/api/v1/browse/react';
 
+// Python 解释器和脚本路径
+const SCRIPT_PATH = path.join(process.cwd(), 'scripts/cf_proxy.py');
+
+// Python interpreter path - prioritize venv, then env var, then system python3
+const VENV_PYTHON_PATH = '/var/www/camera/.venv/bin/python3';
+const getPythonPath = () => {
+    // In production, use the venv Python directly
+    return process.env.PYTHON_PATH || VENV_PYTHON_PATH;
+};
+
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const genderHide = searchParams.get('gender-hide') || 'c,t,m';
+    const page = searchParams.get('p') || '1';
+    const targetUrl = `${CAMSODA_API}?gender-hide=${genderHide}${page !== '1' ? `&p=${page}` : ''}`;
 
     try {
-        const response = await fetch(`${CAMSODA_API}?gender-hide=${genderHide}`, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                'Accept': 'application/json',
-                'Accept-Language': 'en-US,en;q=0.9',
-                'Referer': 'https://www.camsoda.com/',
-                'Origin': 'https://www.camsoda.com',
-            },
-            // 缓存 30 秒
-            next: { revalidate: 30 },
+        const pythonPath = getPythonPath();
+        // 调用 Python 脚本
+        const result = await new Promise<any>((resolve, reject) => {
+            execFile(pythonPath, [SCRIPT_PATH, targetUrl], (error, stdout, stderr) => {
+                if (error) {
+                    // 回退方案：尝试直接用 python3
+                    execFile('python3', [SCRIPT_PATH, targetUrl], (error2, stdout2, stderr2) => {
+                        if (error2) {
+                            reject(new Error(`Python execution failed: ${error.message} && ${error2.message}`));
+                            return;
+                        }
+                        try {
+                            resolve(JSON.parse(stdout2));
+                        } catch (e) {
+                            reject(new Error(`Failed to parse Python output: ${stdout2}`));
+                        }
+                    });
+                    return;
+                }
+                try {
+                    resolve(JSON.parse(stdout));
+                } catch (e) {
+                    reject(new Error(`Failed to parse Python output: ${stdout}`));
+                }
+            });
         });
 
-        if (!response.ok) {
-            console.error(`[API Proxy] Camsoda 返回 ${response.status}`);
+        if (result.status !== 200 || result.error) {
+            console.error(`[API Proxy] Upstream Error:`, result);
             return NextResponse.json(
-                { error: 'Upstream API error', status: response.status },
-                { status: response.status }
+                { error: result.error || 'Upstream API error', status: result.status },
+                { status: result.status || 500 }
             );
         }
 
-        const data = await response.json();
+        const data = result.data;
         const userList: CamsodaPerformer[] = data.userList || [];
 
         // 转换为统一格式
@@ -64,7 +93,7 @@ export async function GET(request: Request) {
             models,
         });
     } catch (error) {
-        console.error('[API Proxy] 请求异常:', error);
+        console.error('[API Proxy] Request Exception:', error);
         return NextResponse.json(
             { error: 'Internal server error' },
             { status: 500 }

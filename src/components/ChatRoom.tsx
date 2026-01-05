@@ -11,6 +11,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { useTranslation } from '@/lib/i18n';
 
 /** 单条聊天消息 */
 interface ChatMessage {
@@ -71,6 +72,7 @@ function generateMockMessage(): ChatMessage {
 }
 
 export default function ChatRoom({ streamerUsername }: ChatRoomProps) {
+    const { t } = useTranslation();
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [inputValue, setInputValue] = useState('');
     const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -78,7 +80,9 @@ export default function ChatRoom({ streamerUsername }: ChatRoomProps) {
 
     // 自动滚动到底部
     const scrollToBottom = useCallback(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        if (containerRef.current) {
+            containerRef.current.scrollTop = containerRef.current.scrollHeight;
+        }
     }, []);
 
     // 添加消息
@@ -93,10 +97,11 @@ export default function ChatRoom({ streamerUsername }: ChatRoomProps) {
     // 初始化 + 定时生成 Mock 消息
     useEffect(() => {
         // 初始系统消息
+        const welcomeMsg = t('chat.welcome').replace('{username}', streamerUsername);
         addMessage({
             id: 'welcome',
             username: 'System',
-            message: `欢迎来到 ${streamerUsername} 的直播间！`,
+            message: welcomeMsg,
             color: '#888',
             timestamp: Date.now(),
             type: 'system',
@@ -108,7 +113,7 @@ export default function ChatRoom({ streamerUsername }: ChatRoomProps) {
         }, 2000 + Math.random() * 3000);
 
         return () => clearInterval(interval);
-    }, [streamerUsername, addMessage]);
+    }, [streamerUsername, addMessage, t]);
 
     // 消息更新时滚动
     useEffect(() => {
@@ -151,7 +156,7 @@ export default function ChatRoom({ streamerUsername }: ChatRoomProps) {
                     <div
                         key={msg.id}
                         className={`text-sm leading-relaxed ${msg.type === 'tip' ? 'bg-yellow-500/10 p-2 rounded-lg border border-yellow-500/30' :
-                                msg.type === 'system' ? 'text-center text-zinc-500 italic text-xs' : ''
+                            msg.type === 'system' ? 'text-center text-zinc-500 italic text-xs' : ''
                             }`}
                     >
                         {msg.type === 'system' ? (
@@ -180,7 +185,7 @@ export default function ChatRoom({ streamerUsername }: ChatRoomProps) {
                         value={inputValue}
                         onChange={(e) => setInputValue(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder="发送消息..."
+                        placeholder={t('chat.placeholder')}
                         className="flex-1 bg-zinc-800/50 border border-zinc-700 rounded-full px-4 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500/50 transition-colors"
                     />
                     <button
@@ -188,7 +193,7 @@ export default function ChatRoom({ streamerUsername }: ChatRoomProps) {
                         disabled={!inputValue.trim()}
                         className="px-4 py-2 rounded-full bg-gradient-to-r from-red-500 to-pink-500 text-white text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-lg hover:shadow-red-500/30 transition-all"
                     >
-                        发送
+                        {t('chat.send')}
                     </button>
                 </div>
             </div>

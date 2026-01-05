@@ -219,7 +219,7 @@ export async function fetchFromPage(): Promise<Model[]> {
         const html = await response.text();
 
         // 提取 window.__PRELOADED_STATE__
-        const match = html.match(/window\.__PRELOADED_STATE__\s*=\s*(\{.*?\});/s);
+        const match = html.match(/window\.__PRELOADED_STATE__\s*=\s*(\{[\s\S]*?\});/);
         if (!match) return [];
 
         const state = JSON.parse(match[1]);

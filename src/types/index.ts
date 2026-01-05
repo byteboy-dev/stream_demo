@@ -15,7 +15,7 @@ export interface Model {
     streamUrl?: string;      // HLS 直播流地址
     isOnline: boolean;
     viewerCount: number;
-    tags: string[];
+    tags?: string[];         // 标签数组，可能为空
     age?: number;
     location?: string;
     bio?: string;

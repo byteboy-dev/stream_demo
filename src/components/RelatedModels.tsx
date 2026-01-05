@@ -12,6 +12,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslation } from '@/lib/i18n';
 
 interface RelatedModel {
     username: string;
@@ -39,6 +40,7 @@ export default function RelatedModels({
     currentUsername,
     count = 5,
 }: RelatedModelsProps) {
+    const { t } = useTranslation();
     const [models, setModels] = useState<RelatedModel[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -117,7 +119,7 @@ export default function RelatedModels({
     if (models.length === 0) {
         return (
             <div className="text-center py-8 text-zinc-500">
-                <p>暂无推荐</p>
+                <p>{t('common.noRecommendations')}</p>
             </div>
         );
     }
@@ -151,7 +153,7 @@ export default function RelatedModels({
                             {model.displayName}
                         </p>
                         <p className="text-xs text-zinc-500 mt-1">
-                            <span className="text-zinc-400">{model.viewerCount.toLocaleString()}</span> 观看
+                            <span className="text-zinc-400">{model.viewerCount.toLocaleString()}</span> {t('common.viewers')}
                         </p>
                     </div>
                 </Link>

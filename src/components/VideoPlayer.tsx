@@ -7,6 +7,7 @@
 'use client';
 
 import HlsPlayer from './HlsPlayer';
+import { useTranslation } from '@/lib/i18n';
 
 interface VideoPlayerProps {
     hlsUrl: string;
@@ -15,6 +16,8 @@ interface VideoPlayerProps {
 }
 
 export default function VideoPlayer({ hlsUrl, poster, isOnline }: VideoPlayerProps) {
+    const { t } = useTranslation();
+
     if (!isOnline || !hlsUrl) {
         return (
             <div className="relative w-full h-full">
@@ -28,8 +31,8 @@ export default function VideoPlayer({ hlsUrl, poster, isOnline }: VideoPlayerPro
                 )}
                 <div className="absolute inset-0 flex items-center justify-center bg-black/60">
                     <div className="text-center">
-                        <span className="text-lg font-medium text-zinc-400">Currently Offline</span>
-                        <p className="mt-2 text-sm text-zinc-500">Check back later</p>
+                        <span className="text-lg font-medium text-zinc-400">{t('player.currentlyOffline')}</span>
+                        <p className="mt-2 text-sm text-zinc-500">{t('player.checkBackLater')}</p>
                     </div>
                 </div>
             </div>
@@ -49,7 +52,7 @@ export default function VideoPlayer({ hlsUrl, poster, isOnline }: VideoPlayerPro
             {/* 直播标识 */}
             <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-red-500/90 px-3 py-1 text-sm font-medium text-white shadow-lg backdrop-blur-sm z-10">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-white"></span>
-                LIVE
+                {t('common.live')}
             </div>
         </div>
     );
